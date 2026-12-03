@@ -38,8 +38,17 @@ class UploadFactory implements UploadStructFactory
     {
         $uploads = [];
 
-        /** @var upload_files_item_array|upload_files_group_array|upload_files_array $value */
         foreach ($files as $field => $value) {
+            /** @phpstan-ignore function.alreadyNarrowedType (a nested call can pass any value) */
+            if (! is_array($value)) {
+                throw new UploadException(
+                    "Expected array at '{$field}', actually "
+                        . get_debug_type($value)
+                        . '.',
+                );
+            }
+
+            /** @var upload_files_item_array|upload_files_group_array|upload_files_array $value */
             $uploads[$field] = $this->parseFilesValue($value);
         }
 
@@ -54,11 +63,23 @@ class UploadFactory implements UploadStructFactory
     protected function parseFilesValue(array $value) : array|UploadStruct
     {
         if (is_string($value['tmp_name'] ?? null)) {
+            $this->assertItem($value);
+
             /** @var upload_files_item_array $value */
-            return $this->newUpload(...$value);
+            return $this->newUpload(
+                $value['tmp_name'],
+                $value['error'],
+                $value['name'] ?? null,
+                $value['full_path'] ?? null,
+                $value['type'] ?? null,
+                $value['size'] ?? null,
+            );
         }
 
-        if (is_array($value['tmp_name'] ?? null)) {
+        if (
+            is_array($value['tmp_name'] ?? null)
+            && is_array($value['error'] ?? null)
+        ) {
             /** @var upload_files_group_array $value */
             return $this->parseFilesGroup($value);
         }
@@ -77,7 +98,7 @@ class UploadFactory implements UploadStructFactory
 
         foreach ($group['tmp_name'] as $key => $ignore) {
             $files[$key]['tmp_name'] = $group['tmp_name'][$key];
-            $files[$key]['error'] = $group['error'][$key];
+            $files[$key]['error'] = $group['error'][$key] ?? null;
             $files[$key]['name'] = $group['name'][$key] ?? null;
             $files[$key]['full_path'] = $group['full_path'][$key] ?? null;
             $files[$key]['type'] = $group['type'][$key] ?? null;
@@ -86,5 +107,37 @@ class UploadFactory implements UploadStructFactory
 
         /** @var upload_files_array $files */
         return $this->newUploadsFromFiles($files);
+    }
+
+    /**
+     * @param array<array-key, mixed> $item
+     */
+    protected function assertItem(array $item) : void
+    {
+        if (! is_int($item['error'] ?? null)) {
+            throw new UploadException(
+                'Expected int error, actually '
+                    . get_debug_type($item['error'] ?? null)
+                    . '.',
+            );
+        }
+
+        foreach (['name', 'full_path', 'type'] as $key) {
+            if (! is_string($item[$key] ?? '')) {
+                throw new UploadException(
+                    "Expected string {$key}, actually "
+                        . get_debug_type($item[$key])
+                        . '.',
+                );
+            }
+        }
+
+        if (! is_int($item['size'] ?? 0)) {
+            throw new UploadException(
+                'Expected int size, actually '
+                    . get_debug_type($item['size'])
+                    . '.',
+            );
+        }
     }
 }

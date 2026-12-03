@@ -1,5 +1,17 @@
 # Change Log
 
+## 1.1.0
+
+- Add _UploadException_, thrown for a `$_FILES` value that fits no
+  `upload_files_*` type instead of PHP's `TypeError`.
+
+- _Upload_ refuses dynamic properties with an _UploadException_.
+
+- Ignore extra keys in an item array instead of throwing.
+
+- A nested map with a key named `tmp_name` is no longer parsed as a group;
+  only an array with both `tmp_name` and `error` as arrays is a group.
+
 ## 1.0.0
 
 Stable release.

@@ -23,6 +23,11 @@ use UploadInterop\Impl\UploadFactory;
 $uploads = new UploadFactory()->newUploadsFromFiles($_FILES);
 ```
 
+PHPStan sees `$_FILES` as `array<mixed>`, which fails the factory's
+`upload_files_array` parameter at level max. A
+`/** @var upload_files_array $_FILES */` annotation, with the type imported from
+_UploadTypeAliases_, lets it pass.
+
 * * *
 
 [upload-interop/interface]: https://packagist.org/packages/upload-interop/interface

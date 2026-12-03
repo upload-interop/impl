@@ -16,4 +16,11 @@ class Upload implements UploadStruct
         public readonly ?int $size,
     ) {
     }
+
+    public function __set(string $name, mixed $value) : never
+    {
+        throw new UploadException(
+            'Cannot create dynamic property ' . static::class . "::\${$name}.",
+        );
+    }
 }

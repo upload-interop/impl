@@ -184,4 +184,121 @@ class UploadFactoryTest extends \PHPUnit\Framework\TestCase
             $actual['alter-egos'][0]['photo'][2]->name,
         );
     }
+
+    public function testItemIgnoresExtraKeys() : void
+    {
+        /** @var array{photo: UploadStruct} $actual */
+        $actual = $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'photo' => [
+                    'tmp_name' => '/tmp/calvin',
+                    'error' => 0,
+                    'name' => 'calvin.jpg',
+                    'extra' => 'x',
+                    5 => 'y',
+                ],
+            ]);
+
+        $this->assertSame('/tmp/calvin', $actual['photo']->tmp_name);
+        $this->assertSame('calvin.jpg', $actual['photo']->name);
+        $this->assertNull($actual['photo']->size);
+    }
+
+    public function testMapKeyedTmpName() : void
+    {
+        /** @var array{profile: array{tmp_name: UploadStruct}} $actual */
+        $actual = $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'profile' => [
+                    'tmp_name' => [
+                        'tmp_name' => '/tmp/calvin',
+                        'error' => 0,
+                        'name' => 'calvin.jpg',
+                    ],
+                ],
+            ]);
+
+        $this->assertInstanceOf(
+            UploadStruct::class,
+            $actual['profile']['tmp_name'],
+        );
+
+        $this->assertSame('calvin.jpg', $actual['profile']['tmp_name']->name);
+    }
+
+    public function testNonArrayValue() : void
+    {
+        $this->expectException(UploadException::class);
+
+        $this->expectExceptionMessage(
+            "Expected array at 'photo', actually string.",
+        );
+
+        /** @phpstan-ignore argument.type */
+        $this->newUploadFactory()->newUploadsFromFiles(files: ['photo' => 'x']);
+    }
+
+    public function testItemWithArrayError() : void
+    {
+        // a field named h[error] followed by one named h
+        $this->expectException(UploadException::class);
+        $this->expectExceptionMessage('Expected int error, actually array.');
+
+        $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'h' => [
+                    'name' => 'two.txt',
+                    'full_path' => 'two.txt',
+                    'type' => 'text/plain',
+                    'tmp_name' => '/tmp/two',
+                    'error' => ['error' => 0],
+                    'size' => 3,
+                ],
+            ]);
+    }
+
+    public function testItemWithArrayName() : void
+    {
+        // a field named h[name] followed by one named h
+        $this->expectException(UploadException::class);
+        $this->expectExceptionMessage('Expected string name, actually array.');
+
+        $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'h' => [
+                    'name' => ['name' => 'one.txt'],
+                    'tmp_name' => '/tmp/two',
+                    'error' => 0,
+                ],
+            ]);
+    }
+
+    public function testGroupMissingError() : void
+    {
+        $this->expectException(UploadException::class);
+        $this->expectExceptionMessage('Expected int error, actually null.');
+
+        $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'photos' => [
+                    'tmp_name' => [0 => '/tmp/calvin', 1 => '/tmp/hobbes'],
+                    'error' => [0 => 0],
+                ],
+            ]);
+    }
+
+    public function testItemWithStringSize() : void
+    {
+        $this->expectException(UploadException::class);
+        $this->expectExceptionMessage('Expected int size, actually string.');
+
+        $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'photo' => [
+                    'tmp_name' => '/tmp/calvin',
+                    'error' => 0,
+                    'size' => '12345',
+                ],
+            ]);
+    }
 }
