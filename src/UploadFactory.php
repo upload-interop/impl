@@ -28,14 +28,7 @@ class UploadFactory implements UploadStructFactory
         ?int $size = null,
     ) : UploadStruct
     {
-        return new Upload(
-            $tmp_name,
-            $error,
-            $name,
-            $full_path,
-            $type,
-            $size,
-        );
+        return new Upload($tmp_name, $error, $name, $full_path, $type, $size);
     }
 
     /**
@@ -58,7 +51,7 @@ class UploadFactory implements UploadStructFactory
      * @param upload_files_array|upload_files_group_array|upload_files_item_array $value
      * @return UploadStruct|upload_structs_array
      */
-    protected function parseFilesValue(array $value) : UploadStruct|array
+    protected function parseFilesValue(array $value) : array|UploadStruct
     {
         if (is_string($value['tmp_name'] ?? null)) {
             /** @var upload_files_item_array $value */

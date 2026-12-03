@@ -8,12 +8,12 @@ use UploadInterop\Interface\UploadStruct;
 class Upload implements UploadStruct
 {
     public function __construct(
-        readonly public string $tmp_name,
-        readonly public int $error,
-        readonly public ?string $name,
-        readonly public ?string $full_path,
-        readonly public ?string $type,
-        readonly public ?int $size,
+        public readonly string $tmp_name,
+        public readonly int $error,
+        public readonly ?string $name,
+        public readonly ?string $full_path,
+        public readonly ?string $type,
+        public readonly ?int $size,
     ) {
     }
 }
