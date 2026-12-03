@@ -26,7 +26,9 @@ $uploads = new UploadFactory()->newUploadsFromFiles($_FILES);
 PHPStan sees `$_FILES` as `array<mixed>`, which fails the factory's
 `upload_files_array` parameter at level max. A
 `/** @var upload_files_array $_FILES */` annotation, with the type imported from
-_UploadTypeAliases_, lets it pass.
+_UploadTypeAliases_, lets it pass. PHPStan reads `@phpstan-import-type` only on
+a class, interface, trait, or enum docblock, so place the import there and not
+at the top level of a script or on a function.
 
 * * *
 

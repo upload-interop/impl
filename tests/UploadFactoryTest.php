@@ -3,11 +3,37 @@ declare(strict_types=1);
 
 namespace UploadInterop\Impl;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use UploadInterop\Interface\UploadStruct;
 use UploadInterop\Interface\UploadStructFactory;
 
 class UploadFactoryTest extends \PHPUnit\Framework\TestCase
 {
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideGroupFieldNotArray() : array
+    {
+        return [
+            'name' => ['name'],
+            'full_path' => ['full_path'],
+            'type' => ['type'],
+            'size' => ['size'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function provideItemFieldNotString() : array
+    {
+        return [
+            'name' => ['name'],
+            'full_path' => ['full_path'],
+            'type' => ['type'],
+        ];
+    }
+
     /**
      * @return UploadFactory
      */
@@ -18,7 +44,7 @@ class UploadFactoryTest extends \PHPUnit\Framework\TestCase
 
     public function testUploadsArrayFilesFromItem() : void
     {
-        $tmp_name = tempnam(sys_get_temp_dir(), 'upload-interop');
+        $tmp_name = '/tmp/upload-interop';
 
         $actual = $this->newUploadFactory()
             ->newUploadsFromFiles(files: [
@@ -63,7 +89,7 @@ class UploadFactoryTest extends \PHPUnit\Framework\TestCase
 
     public function testUploadsArrayFilesFromGroup() : void
     {
-        $tmp_name = tempnam(sys_get_temp_dir(), 'upload-interop');
+        $tmp_name = '/tmp/upload-interop';
 
         /** @var array{team: array{people: array{photos: UploadStruct[]}}} $actual */
         $actual = $this->newUploadFactory()
@@ -118,7 +144,7 @@ class UploadFactoryTest extends \PHPUnit\Framework\TestCase
 
     public function testUploadsArrayFilesFromGroupNested() : void
     {
-        $tmp_name = tempnam(sys_get_temp_dir(), 'upload-interop');
+        $tmp_name = '/tmp/upload-interop';
 
         /** @var array{alter-egos: array<int, array{photo: UploadStruct[]}>} $actual */
         $actual = $this->newUploadFactory()
@@ -226,6 +252,42 @@ class UploadFactoryTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('calvin.jpg', $actual['profile']['tmp_name']->name);
     }
 
+    #[DataProvider('provideGroupFieldNotArray')]
+    public function testGroupWithFieldNotArray(string $field) : void
+    {
+        // fields named h[name][], h, then h[] (likewise for each field)
+        $group = [
+            'tmp_name' => ['/tmp/calvin'],
+            'error' => [0],
+            $field => $field === 'size' ? 12345 : 'calvin.jpg',
+        ];
+
+        $this->expectException(UploadException::class);
+
+        $this->expectExceptionMessage(
+            "Expected array {$field}, actually "
+                . ($field === 'size' ? 'int' : 'string')
+                . '.',
+        );
+
+        $this->newUploadFactory()->newUploadsFromFiles(files: ['h' => $group]);
+    }
+
+    public function testNestedGroupWithFieldNotArray() : void
+    {
+        $this->expectException(UploadException::class);
+        $this->expectExceptionMessage('Expected array name, actually string.');
+
+        $this->newUploadFactory()
+            ->newUploadsFromFiles(files: [
+                'h' => [
+                    'tmp_name' => [0 => ['/tmp/calvin']],
+                    'error' => [0 => [0]],
+                    'name' => [0 => 'calvin.jpg'],
+                ],
+            ]);
+    }
+
     public function testNonArrayValue() : void
     {
         $this->expectException(UploadException::class);
@@ -257,16 +319,17 @@ class UploadFactoryTest extends \PHPUnit\Framework\TestCase
             ]);
     }
 
-    public function testItemWithArrayName() : void
+    #[DataProvider('provideItemFieldNotString')]
+    public function testItemWithArrayField(string $field) : void
     {
-        // a field named h[name] followed by one named h
+        // a field named h[name] followed by one named h (likewise for each field)
         $this->expectException(UploadException::class);
-        $this->expectExceptionMessage('Expected string name, actually array.');
+        $this->expectExceptionMessage("Expected string {$field}, actually array.");
 
         $this->newUploadFactory()
             ->newUploadsFromFiles(files: [
                 'h' => [
-                    'name' => ['name' => 'one.txt'],
+                    $field => [$field => 'one.txt'],
                     'tmp_name' => '/tmp/two',
                     'error' => 0,
                 ],

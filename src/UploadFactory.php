@@ -94,6 +94,17 @@ class UploadFactory implements UploadStructFactory
      */
     protected function parseFilesGroup(array $group) : array
     {
+        foreach (['name', 'full_path', 'type', 'size'] as $field) {
+            /** @phpstan-ignore booleanNot.alwaysFalse, booleanAnd.alwaysFalse (PHP can build a group whose name is a string) */
+            if (isset($group[$field]) && ! is_array($group[$field])) {
+                throw new UploadException(
+                    "Expected array {$field}, actually "
+                        . get_debug_type($group[$field])
+                        . '.',
+                );
+            }
+        }
+
         $files = [];
 
         foreach ($group['tmp_name'] as $key => $ignore) {
